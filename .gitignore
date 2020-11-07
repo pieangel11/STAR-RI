@@ -1,0 +1,25 @@
+# 개인 설정과 기획 메모
+.env
+.env.*
+!.env.example
+/.local/
+
+# 로컬 작업 파일과 내보내기 결과
+/*.ps1
+/commits.txt
+/*.zip
+*.bundle
+/_site/
+/.preview-profile/
+*.log
+
+# 로컬 제작 도구와 설치 환경
+.venv/
+__pycache__/
+*.py[cod]
+/node_modules/
+
+# OS 메타데이터
+.DS_Store
+Thumbs.db
+desktop.ini

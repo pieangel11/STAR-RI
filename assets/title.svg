@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 475 188" fill="none" stroke="#fff" stroke-width="14.2" stroke-linecap="round" stroke-linejoin="round">
+  <title>나의 신사리 상점자리는?</title>
+  <g transform="translate(1 1)">
+    <path d="M9 12V63Q30 63 44 60M59 8V78M60 38H74"/>
+    <circle cx="109" cy="30" r="18"/>
+    <path d="M88 66Q112 66 132 62M149 8V78"/>
+    <path d="M209 10Q208 33 190 43M207 23Q212 33 228 42M248 8V54M202 59V75H250"/>
+    <path d="M288 12Q289 45 268 63M288 28Q291 50 306 61M324 8V78M326 38H338"/>
+    <path d="M356 15H391V38H356V63Q378 64 396 60M415 8V78"/>
+  </g>
+  <g transform="translate(1 101)">
+    <g stroke="#ffda58">
+      <path d="M27 8Q26 29 8 38M26 20Q31 31 42 36M60 8V41M62 24H74"/>
+      <ellipse cx="37" cy="65" rx="23" ry="12.5" stroke-width="13"/>
+      <path d="M90 10H124M107 12Q106 29 88 37M105 21Q111 30 124 36M134 23H145M149 8V37M101 54H149V76H101Z" stroke-width="13.3"/>
+      <path d="M172 15H211M192 15Q192 46 171 63M190 32Q195 50 211 61M228 8V78M229 37H242"/>
+      <path d="M259 15H294V38H259V63Q281 64 300 60M318 8V78"/>
+    </g>
+    <path stroke-width="13.4" d="M350 7V26H402M343 43H408M350 59V76H403"/>
+    <path d="M427 23C429 0 467 1 466 25C466 39 446 40 446 53"/>
+    <circle cx="446" cy="74" r="8.4" fill="white" stroke="none"/>
+  </g>
+</svg>
