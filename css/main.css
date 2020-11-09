@@ -117,6 +117,64 @@ h1 img { width: clamp(358px,31vw,466px); height: auto; }
 .start svg { stroke-width: 2.45; }
 .primary:hover { transform: translateY(-2px); background: #ffe485; }
 
+/* 공통 매장 카드 */
+h2 { letter-spacing: -.055em; font-size: clamp(24px,2vw,30px); font-weight: 800; gap: 10px; }
+h2 .icon { color: var(--yellow); width: 1.05em; }
+.shop { min-width: 0; position: relative; }
+.shop-link { width: 100%; text-align: left; display: block; border-radius: 19px; }
+.photo {
+  overflow: hidden;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.48;
+  background: var(--card);
+  border-radius: 19px;
+  isolation: isolate;
+}
+.photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(../assets/menus.png) var(--x) var(--y) / 400% 300%;
+  transform: scale(1.025);
+  transition: transform .35s;
+}
+.sheet-2::before { background-image: url(../assets/menus2.png); }
+.sheet-3::before { background-image: url(../assets/menus3.png); }
+.sheet-4::before { background-image: url(../assets/menus4.png); }
+.sheet-5::before { background-image: url(../assets/menus5.png); }
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .28s, transform .35s; }
+.photo.loaded img { opacity: 1; }
+.photo:not(.loaded)::after {
+  position: absolute;
+  left: 10px;
+  bottom: 9px;
+  content: 'AI 메뉴 예시';
+  font-size: 11px;
+  background: #0b0e29ad;
+  padding: 3px 7px;
+  border-radius: 6px;
+  color: #fff;
+}
+@media (hover:hover) {
+  .shop-link:hover img, .shop-link:hover .photo::before { transform: scale(1.08); }
+}
+.favorite { position: absolute; right: 13px; top: 13px; background: #0c102983; backdrop-filter: blur(10px); }
+.favorite .icon { width: 22px; height: 22px; }
+.favorite:hover { background: #0c1029c9; }
+[aria-pressed="true"] .heart { color: #ff8199; fill: currentColor; }
+.shop-name { line-height: 1.35; display: flex; align-items: center; gap: 9px; font-weight: 750; margin-top: 16px; font-size: 21px; }
+.tag { font-size: 12px; color: #c7bcff; background: #8874ee28; font-weight: 600; padding: 4px 8px; border-radius: 7px; flex: none; }
+.shop .menu { display: block; margin-top: 7px; font-size: 16px; color: #d4d8eb; }
+.address { display: flex; align-items: flex-start; gap: 4px; color: var(--muted); line-height: 1.5; font-size: 14px; margin-top: 6px; }
+.address svg { width: 15px; margin-top: 2px; }
+footer { border-top: 1px solid var(--edge); padding: 32px 0 40px; color: var(--muted); font-size: 14px; }
+footer .wrap { gap: 20px; }
+footer .brand { font-size: 18px; color: #fff; }
+footer button { margin-left: auto; }
+footer button:hover { color: white; }
+
 @media(min-width: 1600px) {
   .landscape { background-size: 1600px auto; mask-image: linear-gradient(90deg,transparent calc(50% - 800px),black 30%,black calc(50% + 610px),transparent calc(50% + 800px)); }
 }
