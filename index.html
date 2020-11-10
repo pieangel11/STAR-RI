@@ -11,15 +11,27 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/dialog.css">
+  <link rel="stylesheet" href="css/explore.css">
+  <!-- 데이터 → 게임 규칙 → 화면 함수 → 이벤트 순으로 전역 정의를 공유합니다. 테스트도 이 defer 순서를 읽습니다. -->
   <script defer src="js/data.js"></script>
   <script defer src="js/draw.js"></script>
   <script defer src="js/views.js"></script>
+  <script defer src="js/explore.js"></script>
   <script defer src="js/share.js"></script>
+  <script defer src="js/app.js"></script>
 </head>
 <body id="home">
   <header class="header">
     <div class="wrap bar">
       <a href="#home" class="brand"><img src="assets/logo.svg" alt="" width="44" height="42">별빛신사리</a>
+      <nav id="nav" aria-label="메인 메뉴">
+        <a href="#home" aria-current="location">홈</a>
+        <a href="#places">맛집 둘러보기</a>
+      </nav>
+      <div class="tools">
+        <button class="saved" data-action="saved"><span data-icon="heart"></span>저장한 맛집<b id="count" hidden></b></button>
+        <button class="mobile-toggle icon-btn" data-action="toggle" aria-controls="nav" aria-expanded="false" aria-label="메뉴 열기"><span data-icon="menu"></span></button>
+      </div>
     </div>
   </header>
   <main>
@@ -28,16 +40,42 @@
       <div class="stardust" aria-hidden="true"></div>
       <div class="wrap hero-content">
         <div class="intro">
+          <div class="eyebrow"><span data-icon="sparkles"></span>신사리 취향 연구소</div>
           <h1 id="headline"><img src="assets/title.svg" alt="나의 신사리 상점자리는?" width="475" height="188"></h1>
         </div>
       </div>
+    </section>
+    <section id="places" class="wrap places" aria-labelledby="places-heading">
+      <div class="section-head">
+        <h2 id="places-heading"><span data-icon="sparkles"></span>신사리 맛집 둘러보기</h2>
+        <label class="search-box"><span data-icon="search"></span>
+          <input id="query" type="search" placeholder="가게 이름, 메뉴, 주소 검색" aria-label="가게 이름, 메뉴, 주소 검색" maxlength="80" autocomplete="off">
+        </label>
+      </div>
+      <div class="filters" aria-label="맛집 분류" role="group"></div>
+      <div class="result-bar">
+        <span id="total" role="status" tabindex="-1"></span>
+        <button id="random-place" data-action="randomPlace"><span data-icon="dice"></span>한 곳 뽑기</button>
+      </div>
+      <div class="grid" id="cards"></div>
+      <div id="pager" role="navigation" aria-label="맛집 페이지"></div>
     </section>
   </main>
   <footer>
     <div class="wrap">
       <a class="brand" href="#home"><img src="assets/logo.svg" width="32" height="30" alt="">별빛신사리</a>
       <p>신림역 사거리와 별빛내린천을 따라 만나는 관악구의 골목 상권</p>
+      <button data-action="about">프로젝트 소개 및 출처</button>
     </div>
   </footer>
+  <!-- 게임, 추천, 매장 상세가 하나의 대화상자를 공유합니다. app.js에서 이전 화면과 포커스를 관리합니다. -->
+  <dialog id="panel" aria-labelledby="panel-title">
+    <div class="panel-top">
+      <button class="icon-btn" data-action="back" aria-label="이전으로"><span data-icon="back"></span></button>
+      <button class="icon-btn" data-action="close" aria-label="닫기"><span data-icon="close"></span></button>
+    </div>
+    <div id="panel-content"></div>
+  </dialog>
+  <div id="notice" role="status"></div>
 </body>
 </html>
