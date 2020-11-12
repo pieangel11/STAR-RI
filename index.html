@@ -17,6 +17,7 @@
   <script defer src="js/questions.js"></script>
   <script defer src="js/quiz.js"></script>
   <script defer src="js/draw.js"></script>
+  <script defer src="js/atlas.js"></script>
   <script defer src="js/views.js"></script>
   <script defer src="js/explore.js"></script>
   <script defer src="js/share.js"></script>
@@ -29,6 +30,7 @@
       <nav id="nav" aria-label="메인 메뉴">
         <a href="#home" aria-current="location">홈</a>
         <a href="#places">맛집 둘러보기</a>
+        <button data-action="atlas">상점자리 도감</button>
       </nav>
       <div class="tools">
         <button class="saved" data-action="saved"><span data-icon="heart"></span>저장한 맛집<b id="count" hidden></b></button>
@@ -44,6 +46,10 @@
         <div class="intro">
           <div class="eyebrow"><span data-icon="sparkles"></span>신사리 취향 연구소</div>
           <h1 id="headline"><img src="assets/title.svg" alt="나의 신사리 상점자리는?" width="475" height="188"></h1>
+          <p>100가지 질문 중 오늘의 12문제 · 약 2분<br>내 취향에 딱 맞는 신사리 맛집을 찾아보세요.</p>
+          <div class="start-row">
+            <button class="primary start" data-action="start">테스트 시작하기<span data-icon="arrow"></span></button>
+          </div>
         </div>
       </div>
     </section>

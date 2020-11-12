@@ -83,6 +83,80 @@ function savedView(saved) {
        <a href="#places" class="primary" data-action="close">맛집 둘러보기 ${icon('arrow')}</a>`}`;
 }
 
+// 선에는 꼭짓점 재방문이 필요하지만 같은 별이 더 밝게 그려지지 않도록 점은 nodes로 한 번만 그립니다.
+function constellation(sign) {
+  const stars = sign.nodes.map(([x, y], i) => {
+    return `<circle cx="${x}" cy="${y}" r="${i % 3 ? 2.3 : 3.4}"/>`;
+  });
+  return `<svg viewBox="0 0 100 62" class="constellation" aria-hidden="true" style="color:${sign.color}">
+    <polyline points="${sign.points}" pathLength="1" stroke="currentColor" fill="none" stroke-width="1.2"/>
+    <g fill="currentColor">${stars.join('')}</g>
+  </svg>`;
+}
+
+// 별 아래의 각 칸은 읽은 이야기 번호를 나타냅니다. 개수만 채우면 어느 편을 읽었는지 구분할 수 없습니다.
+function atlasView(last, discoveries = new Set()) {
+  const total = signs.reduce((sum, sign) => sum + sign.stories.length, 0);
+  return `<h2 id="panel-title">상점자리 도감</h2>
+    <p>별자리마다 세 가지 이야기와 아홉 곳의 맛집이 있어요.</p>
+    <div class="discovery">발견한 이야기 <strong>${discoveries.size} / ${total}</strong></div>
+    <progress value="${discoveries.size}" max="${total}" aria-label="발견한 이야기"></progress>
+    <button class="primary" data-action="randomSign">${icon('dice')} 랜덤 별자리 뽑기</button>
+    ${last ? `<button class="recent" data-action="recent">지난 결과 · ${last.name}${icon('next')}</button>` : ''}
+    <div class="atlas">${signs.map((sign, i) => `
+      ${i === 0 || i === classicSigns.length ? `<h3>${i ? '황도 12궁' : '신사리 오리지널'}</h3>` : ''}
+      <button data-action="sign" data-id="${i}" style="--accent:${sign.color}">
+        ${constellation(sign)}${sign.name}
+        <small>${sign.stories.map((_, j) => discoveries.has(i + '-' + j) ? '★' : '☆').join(' ')}</small>
+      </button>`).join('')}
+    </div>
+    <button class="primary" data-action="start">내 상점자리 찾기 ${icon('arrow')}</button>`;
+}
+
+// 두 게임은 같은 진행 표시와 버튼을 사용합니다. 이전 문항으로 돌아오면 저장된 답을 표시합니다.
+function quizView({ rounds, index, answers, mode, friend }) {
+  const { title, choices } = rounds[index];
+  const balance = mode === 'balance';
+  const number = index + 1;
+  return `<div class="quiz ${balance ? 'duel' : 'multiple'}">
+    <div class="progress-label">${friend ? '친구와 입맛 궁합' : balance ? '밸런스게임' : '신사리 취향 테스트'} <strong>${number} / ${rounds.length}</strong></div>
+    <progress value="${number}" max="${rounds.length}" aria-label="진행 상황"></progress>
+    ${balance ? '<span class="balance"><span class="art"></span></span>' : '<img src="assets/logo.svg" alt="" width="54" height="50">'}
+    <h2 id="panel-title">${title}</h2>
+    <div class="choices">${choices.map(({ label }, i) => `<button class="choice" data-action="answer" data-id="${i}"
+      aria-pressed="${answers[index] === i}"><b>${'ABCD'[i]}</b>${label}</button>`).join(balance ? '<span class="versus">VS</span>' : '')}</div>
+  </div>`;
+}
+
+// 테스트와 도감이 같은 결과 카드를 씁니다. 이전 결과 비교와 다시 하기 문구만 진입 경로에 따라 달라집니다.
+function resultView(sign, saved, mode, previous) {
+  const fromQuiz = mode === 'result';
+  const classic = classicSigns.find(item => item.id === sign.trait);
+  const heading = fromQuiz && sign.name !== classic.name
+    ? classic.name.replace(/자리$/, '') + ' 취향' : fromQuiz ? '오늘 나의 상점자리' : '상점자리 도감';
+  const compare = previous && fromQuiz
+    ? `<p class="compare">${previous.index === sign.index ? '지난번과 같은 상점자리가 나왔어요!' : '지난번 내 상점자리는 ' + previous.name + '였어요.'}</p>` : '';
+  return `<div class="result" style="--accent:${sign.color}">
+    <span class="caption">${heading} · ${sign.name} · ${sign.variant + 1}/${sign.stories.length}</span>
+    ${constellation(sign)}
+    <h2 id="panel-title">${sign.title}</h2>
+    <h3>“${sign.quote}”</h3>
+    <p>${sign.story}</p>${compare}
+    <button data-action="redrawSign" class="reshuffle">${icon('dice')} 같은 별자리의 다른 이야기</button>
+    <h3 class="recommend">${icon('sparkles')} 이 별과 어울리는 맛집</h3>
+    ${recommendationList(sign.picks, saved)}
+    <div class="actions">
+      <button class="secondary" data-action="start">${fromQuiz ? '다시 하기' : '테스트 하기'}</button>
+      <button class="primary" data-action="share">${icon('share')} ${fromQuiz ? '결과' : '유형'} 공유하기</button>
+    </div>
+    <div class="sign-tools">
+      <button data-action="atlas">도감 보기</button>
+      <button data-action="randomSign">다른 별 뽑기</button>
+      <button data-action="download">이미지 저장</button>
+    </div>
+  </div>`;
+}
+
 function aboutView() {
   return `<h2 id="panel-title">별빛신사리 취향 연구소</h2>
     <p>신림역 사거리 일대와 별빛내린천을 중심으로 형성된 상권, 별빛신사리. 골목마다 반짝이는 가게를 엮어 신사리만의 별자리 여섯 개와 황도 12궁을 만들었어요. 별자리 그림과 이야기는 재미로 즐기는 창작물이에요.</p>

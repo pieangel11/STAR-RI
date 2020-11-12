@@ -20,8 +20,20 @@ function notify(message) {
 const stored = readRecord(storageKey) || {};
 // 저장된 순서를 유지하면서 목록에서 사라진 매장 ID는 걸러 냅니다.
 const saved = new Set(Array.isArray(stored.saved) ? stored.saved.filter(id => shopById.has(id)) : []);
+// 구버전은 별자리 이름만 저장했습니다. 이야기 번호가 없으면 첫 번째 이야기로 복원합니다.
+const lastIndex = signs.findIndex(sign => sign.name === stored.last);
+let last = signResult(lastIndex, Number(stored.lastVariant ?? 0));
+// 수집 단위는 ‘별자리 번호-이야기 번호’입니다. 같은 결과를 다시 열어도 한 번만 셉니다.
+const discoveries = new Set(Array.isArray(stored.discoveries) ? stored.discoveries : []);
+// 저장 형식의 first는 구버전의 첫 문항 제목과 현재 버전의 직전 회차 제목 배열을 모두 받습니다.
+const previousTitles = { ...stored.first };
+// Set은 JSON 변환 시 원소를 잃으므로 배열로 저장합니다. 운세와 추첨 이력은 별도 키를 사용합니다.
 function persist() {
-  writeRecord(storageKey, { saved: [...saved] });
+  const ok = writeRecord(storageKey, {
+    saved: [...saved], last: last?.name, lastVariant: last?.variant,
+    discoveries: [...discoveries], first: previousTitles
+  });
+  if (!ok) notify('브라우저 저장이 차단되어 이 화면에서만 유지돼요.');
 }
 
 const query = document.querySelector('#query');
@@ -99,9 +111,13 @@ function drawPanel(keepPosition = false) {
   const scroll = keepPosition ? panel.scrollTop : screen.scroll || 0;
   const views = {
     saved: () => savedView(saved),
+    atlas: () => atlasView(last, discoveries),
     about: aboutView,
     detail: () => detailView(shopById.get(screen.id), saved),
+    quiz: () => quizView(screen),
     random: () => randomPlaceView(screen.shop, saved, matches.length),
+    result: () => resultView(screen.sign, saved, screen.type, screen.previous),
+    sign: () => resultView(screen.sign, saved, screen.type)
   };
   content.innerHTML = views[screen.type]();
   panel.querySelector('[data-action="back"]').hidden = screens.length < 2 && !screen.index;
@@ -120,6 +136,43 @@ function back() {
     screens.pop();
   }
   drawPanel();
+}
+
+// 친구가 보낸 문제는 순서를 그대로 사용합니다. 일반 게임에만 직전 문항 제외 규칙이 적용됩니다.
+function startQuiz(mode, challenge) {
+  const quiz = challenge || createQuiz(mode, previousTitles[mode]);
+  previousTitles[mode] = quiz.rounds.map(row => row.title);
+  persist();
+  openPanel(quiz, true);
+}
+
+// 끝까지 답한 시점에만 집계합니다. 이전 문항을 수정해도 기존 답의 점수가 중복되지 않습니다.
+function answer(value) {
+  const quiz = current();
+  quiz.answers[quiz.index] = Number(value);
+  if (quiz.index < quiz.rounds.length - 1) {
+    quiz.index++;
+    drawPanel();
+  } else {
+    // 점수로 취향을 먼저 확정한 뒤 해당 취향에 연결된 별자리만 추첨합니다.
+    const trait = getResult(quiz);
+    const group = signs.filter(sign => sign.trait === trait);
+    const sign = group[nextIndex('sinsari-trait-' + trait, group.length)];
+    openSign(sign.index, { fromQuiz: true, previous: last, reset: true });
+  }
+}
+
+// shared는 공유 또는 복원할 이야기의 0부터 시작하는 번호입니다. 생략할 때만 새로 뽑습니다.
+// 도감 열람은 수집 기록만 바꾸고, 최근 테스트 결과는 fromQuiz가 참일 때만 갱신합니다.
+function openSign(index, { fromQuiz, previous, shared, reset } = {}) {
+  const variant = nextIndex('sinsari-sign-' + index, signs[index].stories.length, shared);
+  const sign = signResult(index, variant);
+  discoveries.add(index + '-' + variant);
+  if (fromQuiz) last = sign;
+  persist();
+  // 다시 뽑기를 여러 번 해도 뒤로 한 번에 도감으로 돌아가도록 기존 결과를 교체합니다.
+  if (current()?.sign) screens.pop();
+  openPanel({ type: fromQuiz ? 'result' : 'sign', sign, previous }, reset);
 }
 
 // 메뉴 표시 상태에 맞춰 보조 기술이 읽는 버튼 이름과 펼침 상태도 바꿉니다.
@@ -150,8 +203,24 @@ const actions = {
   copy: id => copyText(addressOf(shopById.get(id)), '주소를 복사했어요.'),
   saved: () => openPanel({ type: 'saved' }, true),
   about: () => openPanel({ type: 'about' }, true),
-  back,
+  atlas: () => openPanel({ type: 'atlas' }, true),
+  sign: id => openSign(Number(id)),
+  randomSign: () => {
+    // 도감에서 직접 고른 별도 이번 순서에 포함해 다른 별로 이동합니다.
+    const key = 'sinsari-random-sign';
+    if (current()?.sign) nextIndex(key, signs.length, current().sign.index);
+    openSign(nextIndex(key, signs.length));
+  },
+  redrawSign: () => {
+    const { sign, type, previous } = current();
+    openSign(sign.index, { fromQuiz: type === 'result', previous });
+  },
+  recent: () => openSign(last.index, { fromQuiz: true, shared: last.variant }),
+  start: () => startQuiz('taste'),
+  answer, back,
   close: () => panel.close(),
+  share: () => shareResult(current().sign),
+  download: () => downloadCard(current().sign)
 };
 
 // 클릭한 요소가 아이콘의 내부 경로여도 가장 가까운 동작 버튼으로 전달합니다.
@@ -185,6 +254,17 @@ document.addEventListener('load', event => {
   if (event.target.matches?.('.photo img')) event.target.parentElement.classList.add('loaded');
 }, true);
 
+// URL의 이야기 번호는 1부터, 배열의 번호는 0부터 시작합니다. 번호가 없는 옛 링크는 첫 이야기입니다.
+function openSharedResult() {
+  const match = location.hash.match(/^#sign-(\d+)(?:-(\d+))?$/);
+  if (match) {
+    const index = Number(match[1]);
+    const shared = Number(match[2] ?? 1) - 1;
+    if (signResult(index, shared)) openSign(index, { shared, reset: true });
+    else notify('공유받은 별자리 이야기를 찾지 못했어요.');
+  }
+}
+
 // 아래 섹션부터 검사해 고정 헤더 바로 아래까지 도달한 마지막 메뉴를 강조합니다.
 function syncNavigation() {
   const active = ['#places', '#home'].find(selector =>
@@ -201,5 +281,7 @@ filters.innerHTML = categories.map(label =>
   `<button data-action="category" data-id="${label}">${label}</button>`).join('');
 showCategory('전체');
 syncFavorites();
+openSharedResult();
 syncNavigation();
+window.addEventListener('hashchange', openSharedResult);
 window.addEventListener('scroll', syncNavigation, { passive: true });
