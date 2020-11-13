@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/dialog.css">
+  <link rel="stylesheet" href="css/play.css">
   <link rel="stylesheet" href="css/explore.css">
   <!-- 데이터 → 게임 규칙 → 화면 함수 → 이벤트 순으로 전역 정의를 공유합니다. 테스트도 이 defer 순서를 읽습니다. -->
   <script defer src="js/data.js"></script>
@@ -19,6 +20,7 @@
   <script defer src="js/draw.js"></script>
   <script defer src="js/atlas.js"></script>
   <script defer src="js/views.js"></script>
+  <script defer src="js/play-views.js"></script>
   <script defer src="js/explore.js"></script>
   <script defer src="js/share.js"></script>
   <script defer src="js/app.js"></script>
@@ -29,6 +31,7 @@
       <a href="#home" class="brand"><img src="assets/logo.svg" alt="" width="44" height="42">별빛신사리</a>
       <nav id="nav" aria-label="메인 메뉴">
         <a href="#home" aria-current="location">홈</a>
+        <a href="#play">신사리 놀이터</a>
         <a href="#places">맛집 둘러보기</a>
         <button data-action="atlas">상점자리 도감</button>
       </nav>
@@ -51,6 +54,15 @@
             <button class="primary start" data-action="start">테스트 시작하기<span data-icon="arrow"></span></button>
           </div>
         </div>
+      </div>
+    </section>
+    <section class="wrap" id="play" aria-label="신사리 놀이터">
+      <div class="activities">
+        <button class="activity balance" data-action="balance">
+          <span class="art"></span>
+          <span class="activity-text"><small>랜덤 7라운드</small><strong>밸런스게임</strong><span>친구와 내 입맛 궁합은?</span></span>
+          <span data-icon="next"></span>
+        </button>
       </div>
     </section>
     <section id="places" class="wrap places" aria-labelledby="places-heading">

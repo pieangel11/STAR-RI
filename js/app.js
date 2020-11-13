@@ -115,6 +115,7 @@ function drawPanel(keepPosition = false) {
     about: aboutView,
     detail: () => detailView(shopById.get(screen.id), saved),
     quiz: () => quizView(screen),
+    matches: () => balanceResultView(screen.ranked, saved, screen.comparison),
     random: () => randomPlaceView(screen.shop, saved, matches.length),
     result: () => resultView(screen.sign, saved, screen.type, screen.previous),
     sign: () => resultView(screen.sign, saved, screen.type)
@@ -153,6 +154,11 @@ function answer(value) {
   if (quiz.index < quiz.rounds.length - 1) {
     quiz.index++;
     drawPanel();
+  } else if (quiz.mode === 'balance') {
+    openPanel({
+      type: 'matches', ranked: getResult(quiz),
+      comparison: compareAnswers(quiz), code: challengeCode(quiz)
+    }, true);
   } else {
     // 점수로 취향을 먼저 확정한 뒤 해당 취향에 연결된 별자리만 추첨합니다.
     const trait = getResult(quiz);
@@ -217,6 +223,9 @@ const actions = {
   },
   recent: () => openSign(last.index, { fromQuiz: true, shared: last.variant }),
   start: () => startQuiz('taste'),
+  balance: () => startQuiz('balance'),
+  challenge: () => startQuiz('balance', readChallenge(current().code)),
+  shareBalance: () => sharePicks('나의 신사리 밸런스게임 TOP 3', current().ranked.map(entry => entry.id), '#balance-' + current().code),
   answer, back,
   close: () => panel.close(),
   share: () => shareResult(current().sign),
@@ -256,6 +265,12 @@ document.addEventListener('load', event => {
 
 // URL의 이야기 번호는 1부터, 배열의 번호는 0부터 시작합니다. 번호가 없는 옛 링크는 첫 이야기입니다.
 function openSharedResult() {
+  if (location.hash === '#balance') return actions.balance();
+  if (location.hash.startsWith('#balance-')) {
+    const challenge = readChallenge(location.hash.slice('#balance-'.length));
+    if (challenge) return startQuiz('balance', challenge);
+    return notify('비교 링크를 확인해 주세요. 새 게임은 놀이터에서 시작할 수 있어요.');
+  }
   const match = location.hash.match(/^#sign-(\d+)(?:-(\d+))?$/);
   if (match) {
     const index = Number(match[1]);
@@ -267,7 +282,7 @@ function openSharedResult() {
 
 // 아래 섹션부터 검사해 고정 헤더 바로 아래까지 도달한 마지막 메뉴를 강조합니다.
 function syncNavigation() {
-  const active = ['#places', '#home'].find(selector =>
+  const active = ['#places', '#play', '#home'].find(selector =>
     document.querySelector(selector).getBoundingClientRect().top <= 100);
   for (const link of nav.querySelectorAll('a')) {
     if (link.hash === active) link.setAttribute('aria-current', 'location');
