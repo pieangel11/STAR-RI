@@ -1,3 +1,31 @@
+// 유형 목록은 추천 데이터의 키를 그대로 사용해 표시 유형과 추첨 대상이 달라지지 않게 합니다.
+function personalityView() {
+  return `<div class="center mbti">
+    <span class="art"></span>
+    <h2 id="panel-title">내 MBTI가 고른 신사리 맛집</h2>
+    <p>내 유형을 고르면 다섯 가지 이야기 중 하나와<br>그날의 기분에 어울리는 맛집 세 곳이 나와요.</p>
+    <div class="types">${Object.keys(personalities).map(type =>
+      `<button data-action="personality" data-id="${type}">${type}</button>`).join('')}</div>
+    <small>재미로 보는 성격별 추천이에요.</small>
+  </div>`;
+}
+
+// variant는 화면을 열 때 결정된 이야기 번호입니다. 같은 값으로 다시 그리면 공유 결과가 유지됩니다.
+function personalityResultView(type, saved, variant) {
+  const profile = personalities[type][variant];
+  return `<div class="center profile-result">
+    <div class="profile-meta"><strong class="type-badge">${type}</strong>
+      <span>맛집 이야기 ${variant + 1} / ${personalities[type].length}</span></div>
+    <h2 id="panel-title">${profile.title}</h2><p>${profile.text}</p>
+    ${recommendationList(profile.picks, saved)}
+    <button class="primary redraw" data-action="redrawProfile">${icon('dice')} ${type} 맛집 다시 뽑기</button>
+    <div class="actions">
+      <button class="secondary" data-action="mbti">다른 유형</button>
+      <button class="secondary" data-action="shareProfile">${icon('share')} 이 추천 공유</button>
+    </div>
+  </div>`;
+}
+
 // 친구의 답이 없는 일반 게임은 비교 영역을 생략합니다. 일치율은 반올림한 백분율입니다.
 function comparisonView(rows) {
   if (!rows) return '';

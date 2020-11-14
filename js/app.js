@@ -117,6 +117,8 @@ function drawPanel(keepPosition = false) {
     quiz: () => quizView(screen),
     matches: () => balanceResultView(screen.ranked, saved, screen.comparison),
     random: () => randomPlaceView(screen.shop, saved, matches.length),
+    mbti: personalityView,
+    personality: () => personalityResultView(screen.id, saved, screen.variant),
     result: () => resultView(screen.sign, saved, screen.type, screen.previous),
     sign: () => resultView(screen.sign, saved, screen.type)
   };
@@ -166,6 +168,13 @@ function answer(value) {
     const sign = group[nextIndex('sinsari-trait-' + trait, group.length)];
     openSign(sign.index, { fromQuiz: true, previous: last, reset: true });
   }
+}
+
+// 유형을 선택하거나 다시 뽑을 때만 추첨합니다. 상세 화면에서 돌아올 때는 같은 조합을 유지합니다.
+function openProfile(id, sharedVariant) {
+  const variant = nextIndex('sinsari-mbti-v1-' + id, personalities[id].length, sharedVariant);
+  if (current()?.type === 'personality') screens.pop();
+  openPanel({ type: 'personality', id, variant });
 }
 
 // shared는 공유 또는 복원할 이야기의 0부터 시작하는 번호입니다. 생략할 때만 새로 뽑습니다.
@@ -225,6 +234,14 @@ const actions = {
   start: () => startQuiz('taste'),
   balance: () => startQuiz('balance'),
   challenge: () => startQuiz('balance', readChallenge(current().code)),
+  mbti: () => openPanel({ type: 'mbti' }, true),
+  personality: id => openProfile(id),
+  redrawProfile: () => openProfile(current().id),
+  shareProfile: () => {
+    const { id, variant } = current();
+    const profile = personalities[id][variant];
+    sharePicks(id + ' · ' + profile.title, profile.picks, '#mbti-' + id + '-' + (variant + 1), profile.text);
+  },
   shareBalance: () => sharePicks('나의 신사리 밸런스게임 TOP 3', current().ranked.map(entry => entry.id), '#balance-' + current().code),
   answer, back,
   close: () => panel.close(),
@@ -270,6 +287,13 @@ function openSharedResult() {
     const challenge = readChallenge(location.hash.slice('#balance-'.length));
     if (challenge) return startQuiz('balance', challenge);
     return notify('비교 링크를 확인해 주세요. 새 게임은 놀이터에서 시작할 수 있어요.');
+  }
+  const profile = location.hash.match(/^#mbti-([A-Z]{4})(?:-(\d+))?$/);
+  if (profile) {
+    const id = profile[1];
+    const variant = Number(profile[2] ?? 1) - 1;
+    if (personalities[id]?.[variant]) return openProfile(id, variant);
+    return notify('공유받은 MBTI 추천을 찾지 못했어요.');
   }
   const match = location.hash.match(/^#sign-(\d+)(?:-(\d+))?$/);
   if (match) {
