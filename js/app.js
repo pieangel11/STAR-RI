@@ -113,12 +113,16 @@ function drawPanel(keepPosition = false) {
     saved: () => savedView(saved),
     atlas: () => atlasView(last, discoveries),
     about: aboutView,
-    detail: () => detailView(shopById.get(screen.id), saved),
+    detail: () => detailView(shopById.get(screen.id), saved,
+      screens.at(-2)?.type === 'article' ? null : newsItems.find(item => item.start && item.id === screen.id)),
     quiz: () => quizView(screen),
     matches: () => balanceResultView(screen.ranked, saved, screen.comparison),
     random: () => randomPlaceView(screen.shop, saved, matches.length),
     mbti: personalityView,
     personality: () => personalityResultView(screen.id, saved, screen.variant),
+    fortune: () => fortuneView(todayTicket(), saved),
+    news: () => newsListView(newsItems),
+    article: () => articleView(screen.item, saved),
     result: () => resultView(screen.sign, saved, screen.type, screen.previous),
     sign: () => resultView(screen.sign, saved, screen.type)
   };
@@ -167,6 +171,71 @@ function answer(value) {
     const group = signs.filter(sign => sign.trait === trait);
     const sign = group[nextIndex('sinsari-trait-' + trait, group.length)];
     openSign(sign.index, { fromQuiz: true, previous: last, reset: true });
+  }
+}
+
+// 별도로 저장해 다른 탭에서 맛집을 저장해도 운세가 덮어써지지 않습니다.
+const ticketKey = 'sinsari-ticket-v1';
+// 다른 탭에서 먼저 발급한 운세도 반영하도록 열 때마다 한국 날짜와 저장된 티켓을 대조합니다.
+function todayTicket() {
+  const ticket = readRecord(ticketKey);
+  return validFortune(ticket, seoulDay()) ? ticket : null;
+}
+
+// 당일 티켓은 그대로 두고, 이전 날짜의 유효한 티켓에서만 문구 이력을 넘겨받습니다.
+function crackCookie() {
+  const day = seoulDay();
+  const ticket = readRecord(ticketKey);
+  if (!validFortune(ticket, day)) {
+    const previous = validFortune(ticket, ticket?.day) && ticket.day < day ? ticket : null;
+    if (!writeRecord(ticketKey, drawFortune(day, previous))) {
+      notify('저장이 차단돼 이 탭에서만 운세를 보관해요.');
+    }
+  }
+  refreshDaily();
+  drawPanel();
+}
+
+let newsDay;
+let newsIndex = 0;
+let newsItems = [];
+// 날짜가 달라질 때만 기사 배열을 교체합니다. 같은 날의 이전·다음 이동은 인덱스만 바꿉니다.
+function refreshDaily(step = 0) {
+  const day = seoulDay();
+  const changed = day !== newsDay;
+  if (changed) {
+    newsDay = day;
+    newsIndex = 0;
+    newsItems = dailyNews(day);
+  }
+  // 첫 기사에서 이전을 눌렀을 때도 음수 인덱스가 나오지 않도록 전체 길이를 더합니다.
+  newsIndex = (newsIndex + step + newsItems.length) % newsItems.length;
+  const item = newsItems[newsIndex];
+  document.querySelector('#headline-text').textContent = (item.start ? '[이벤트] ' : '') + item.title;
+  document.querySelector('#position').textContent = (newsIndex + 1) + ' / ' + newsItems.length;
+  document.querySelector('#daily-label').textContent = todayTicket() ? '다시 보기' : '하루 한 번';
+  if (changed && ['news', 'detail'].includes(current()?.type)) drawPanel();
+  if (changed && screens.some(screen => screen.type === 'article' && !newsItems.includes(screen.item))) {
+    openPanel({ type: 'news' }, true);
+  }
+}
+
+// 공유한 행사 기간이 끝났다면 이미 내려간 기사 대신 현재 목록으로 안내합니다.
+function openArticle(key) {
+  const item = newsItems.find(entry => entry.key === key);
+  if (item) openPanel({ type: 'article', item });
+  else {
+    openPanel({ type: 'news' }, true);
+    notify('해당 소식의 게시 기간이 끝났어요.');
+  }
+}
+
+// 백그라운드 탭에서는 타이머가 늦어질 수 있어 탭 복귀와 저장소 변경 때도 갱신합니다.
+function checkDay() {
+  const change = newsDay !== seoulDay();
+  refreshDaily();
+  if (current()?.type === 'fortune' && (change || !!todayTicket() !== !!content.querySelector('.luck-ticket'))) {
+    drawPanel();
   }
 }
 
@@ -237,12 +306,26 @@ const actions = {
   mbti: () => openPanel({ type: 'mbti' }, true),
   personality: id => openProfile(id),
   redrawProfile: () => openProfile(current().id),
+  fortune: () => openPanel({ type: 'fortune' }, true),
+  crack: crackCookie,
+  keepTicket: () => todayTicket() ? downloadTicket(todayTicket()) : drawPanel(),
+  news: () => openPanel({ type: 'news' }, true),
+  article: openArticle,
+  headline: () => openArticle(newsItems[newsIndex].key),
+  prevNews: () => refreshDaily(-1),
+  nextNews: () => refreshDaily(1),
   shareProfile: () => {
     const { id, variant } = current();
     const profile = personalities[id][variant];
     sharePicks(id + ' · ' + profile.title, profile.picks, '#mbti-' + id + '-' + (variant + 1), profile.text);
   },
   shareBalance: () => sharePicks('나의 신사리 밸런스게임 TOP 3', current().ranked.map(entry => entry.id), '#balance-' + current().code),
+  shareNews: () => {
+    const { title, body, key, id, start, end } = current().item;
+    const label = start ? '행사 안내 · ' + start + ' ~ ' + end : '유머로 보는 매장 홍보';
+    const text = ['[별빛신사리 긴급속보] ' + title, label, body, shopById.get(id).name].join('\n');
+    shareContent(title, text, '#news-' + key);
+  },
   answer, back,
   close: () => panel.close(),
   share: () => shareResult(current().sign),
@@ -295,6 +378,8 @@ function openSharedResult() {
     if (personalities[id]?.[variant]) return openProfile(id, variant);
     return notify('공유받은 MBTI 추천을 찾지 못했어요.');
   }
+  const article = location.hash.match(/^#news-([a-z0-9-]+)$/);
+  if (article) return openArticle(article[1]);
   const match = location.hash.match(/^#sign-(\d+)(?:-(\d+))?$/);
   if (match) {
     const index = Number(match[1]);
@@ -320,7 +405,11 @@ filters.innerHTML = categories.map(label =>
   `<button data-action="category" data-id="${label}">${label}</button>`).join('');
 showCategory('전체');
 syncFavorites();
+refreshDaily();
 openSharedResult();
+window.addEventListener('storage', checkDay);
+document.addEventListener('visibilitychange', checkDay);
+setInterval(checkDay, 30000);
 syncNavigation();
 window.addEventListener('hashchange', openSharedResult);
 window.addEventListener('scroll', syncNavigation, { passive: true });

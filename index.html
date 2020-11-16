@@ -19,6 +19,8 @@
   <script defer src="js/quiz.js"></script>
   <script defer src="js/draw.js"></script>
   <script defer src="js/atlas.js"></script>
+  <script defer src="js/fortunes.js"></script>
+  <script defer src="js/daily.js"></script>
   <script defer src="js/mbti.js"></script>
   <script defer src="js/views.js"></script>
   <script defer src="js/play-views.js"></script>
@@ -58,7 +60,23 @@
       </div>
     </section>
     <section class="wrap" id="play" aria-label="신사리 놀이터">
+      <div class="ticker">
+        <button class="headline" data-action="headline">
+          <span class="breaking"><i></i>긴급속보</span><span id="headline-text"></span>
+        </button>
+        <div class="news-tools">
+          <button data-action="prevNews" aria-label="이전 속보"><span data-icon="next"></span></button>
+          <span id="position"></span>
+          <button data-action="nextNews" aria-label="다음 속보"><span data-icon="next"></span></button>
+          <button data-action="news">전체 보기</button>
+        </div>
+      </div>
       <div class="activities">
+        <button class="activity fortune" data-action="fortune">
+          <span class="art"></span>
+          <span class="activity-text"><small id="daily-label">하루 한 번</small><strong>포춘쿠키</strong><span>100가지 운세와 행운의 맛집</span></span>
+          <span data-icon="next"></span>
+        </button>
         <button class="activity mbti" data-action="mbti">
           <span class="art"></span>
           <span class="activity-text"><small>16가지 성격</small><strong>MBTI 맛집</strong><span>유형별 5가지 맛집 추천</span></span>

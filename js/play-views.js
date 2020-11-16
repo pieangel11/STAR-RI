@@ -59,3 +59,58 @@ function balanceResultView(ranked, saved, comparison) {
     ${globalThis.location?.protocol.startsWith('http') ? '<small class="share-tip">공유 링크에는 비교용으로 내가 고른 답이 포함돼요.</small>' : ''}
   </div>`;
 }
+
+// ticket이 없으면 개봉 전 화면을 표시합니다. 날짜 판정과 발급은 app.js에서 담당합니다.
+function fortuneView(ticket, saved) {
+  if (!ticket) return `<div class="center fortune">
+    <span class="caption">하루 한 번 · 한국 시간 자정에 갱신</span>
+    <button class="cookie" data-action="crack" aria-label="포춘쿠키 열기"><span class="art"></span></button>
+    <h2 id="panel-title">오늘의 별빛 포춘쿠키</h2>
+    <p>100가지 운세 중 오늘 내게 온 한마디와<br>행운의 메뉴를 카드로 간직해 보세요.</p>
+    <button class="primary" data-action="crack">${icon('sparkles')} 쿠키 열기</button>
+  </div>`;
+
+  const [name, message] = fortunes[ticket.index];
+  return `<div class="center fortune">
+    <div class="luck-ticket">
+      <small>별빛신사리 · ${ticket.day}</small>
+      <h2 id="panel-title">${icon('sparkles')} ${name}</h2>
+      <p>${message}</p>
+      <strong>오늘의 행운 번호 · ${ticket.number}</strong>
+    </div>
+    <h3>행운의 메뉴를 만날 곳</h3>
+    ${recommendationList([ticket.id], saved)}
+    <button class="primary" data-action="keepTicket">오늘의 운세 카드 저장</button>
+    <small>같은 브라우저에서 오늘 하루 다시 열어볼 수 있어요.</small>
+  </div>`;
+}
+
+// 표시 순서는 날짜마다 바뀌므로 클릭에는 순번 대신 기사의 고유 key를 사용합니다.
+function newsListView(items) {
+  return `<div class="news-list">
+    <span class="breaking"><i></i>별빛신사리 긴급속보</span>
+    <h2 id="panel-title">당신의 지갑이 위험합니다</h2>
+    <p>신사리 가게를 유쾌하게 소개하는 홍보 뉴스예요.</p>
+    ${items.map(item => `<button data-action="article" data-id="${item.key}">
+      <span><small>${item.start ? '이벤트 · ' + item.end + '까지' : '매장 소식'} · ${shopById.get(item.id).name}</small>
+      ${item.title}</span>${icon('next')}</button>`).join('')}
+  </div>`;
+}
+
+// start가 있는 항목은 기간 한정 행사입니다. 상시 홍보 기사와 구분해 기간과 안내 링크를 표시합니다.
+function articleView(item, saved) {
+  return `<div class="article">
+    <span class="breaking"><i></i>${item.start ? '이벤트' : '긴급속보'}</span>
+    <small>별빛신사리 · ${item.start ? '행사 안내' : '유머로 보는 매장 홍보'}</small>
+    <h2 id="panel-title">${item.title}</h2>
+    ${item.start ? `<strong>${item.start} ~ ${item.end}</strong>` : ''}
+    <p>${item.body}</p>
+    ${item.url ? `<a class="minor" href="${item.url}" rel="noopener noreferrer" target="_blank">행사 안내 페이지 ${icon('next')}</a>` : ''}
+    ${recommendationList([item.id], saved)}
+    <div class="actions">
+      <button class="secondary" data-action="shareNews">${icon('share')} 속보 공유</button>
+      <button class="primary" data-action="detail" data-id="${item.id}">가게 보러 가기 ${icon('arrow')}</button>
+    </div>
+    <button class="minor" data-action="news">다른 속보 보기 ${icon('next')}</button>
+  </div>`;
+}
