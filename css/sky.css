@@ -1,0 +1,148 @@
+/* 첫 화면과 소개 영상 */
+.trailer {
+  min-height: 48px; padding: 0 14px; border-radius: 32px;
+  border: 1px solid #e1ddff5e; background: #0b103687; font-weight: 700;
+}
+.trailer small { font-size: 12px; color: #cbc6ff; letter-spacing: .02em; }
+.trailer:hover { background: #323467; }
+.short { text-align: center; }
+.short .screen {
+  margin: 15px auto 0; aspect-ratio: 9/16; width: min(100%, 37dvh);
+  border-radius: 16px; overflow: hidden; background: #100e39; position: relative;
+}
+.screen::before {
+  position: absolute; content: ''; width: 30px; height: 30px; border-radius: 50%;
+  top: calc(50% - 15px); left: calc(50% - 15px);
+  border: 3px solid #ffffff30; border-top-color: var(--yellow); animation: spin .9s linear infinite;
+}
+.screen img { position: relative; display: block; width: 100%; height: 100%; }
+.short .minor { margin-top: 10px; min-height: 36px; }
+.landscape { transform: translateY(var(--drift, 0px)); }
+.stardust { position: absolute; inset: 0; pointer-events: none; z-index: 0; transform: translateY(calc(-1 * var(--drift, 0px))); }
+.stardust i, .burst {
+  position: absolute; width: 8px; height: 8px; background: #fff7bd;
+  clip-path: polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%);
+}
+.stardust i { opacity: .65; animation: twinkle 3.6s ease-in-out infinite; }
+.stardust i:nth-child(3n) { width: 13px; height: 13px; background: #f2e8ff; }
+.burst { position: fixed; z-index: 10; pointer-events: none; width: 15px; height: 15px; background: #ffda58; animation: scatter .54s ease-out forwards; }
+.meteor {
+  position: absolute; top: 5%; left: 43%; width: 95px; height: 2px; opacity: 0;
+  background: linear-gradient(90deg, white, #fbc998, transparent);
+  transform: rotate(-26deg); animation: meteor 2.8s .45s ease-out infinite;
+}
+/* 화면을 벗어날 때 재생 위치를 보존해 다시 돌아오면 유성이 이어집니다. */
+.hero.is-offscreen .stardust i, .hero.is-offscreen .meteor { animation-play-state: paused; }
+
+/* 별자리 관측소 */
+.observatory {
+  position: relative; display: grid; grid-template-columns: 43% 57%; align-items: center;
+  margin-top: 22px; border-radius: 24px; border: 1px solid #484477; overflow: hidden;
+  background: radial-gradient(ellipse at 72% 45%, #47398488, transparent 48%),
+    linear-gradient(115deg, #28224f, #181745 63%, #161539);
+}
+.sky-copy { padding: 34px 0 34px clamp(24px,4vw,62px); }
+.sky-label { display: flex; gap: 7px; align-items: center; color: var(--lavender); font-size: 15px; font-weight: 750; }
+.sky-label .icon { color: var(--yellow); }
+.sky-copy h2 { display: block; font-size: clamp(29px,2.7vw,39px); margin: 9px 0; }
+.sky-copy p { color: #dedcf4; font-size: 17px; line-height: 1.55; }
+.sky-buttons { display: flex; gap: 24px; margin-top: 23px; font-weight: 700; }
+.sky-buttons button { min-height: 48px; gap: 6px; border-radius: 30px; }
+.sky-buttons button:last-child:hover { color: var(--yellow); }
+.orrery { min-width: 0; padding: 0 0 20px; }
+/* 세로 스크롤과 확대는 브라우저에 맡기고 가로 넘기기만 sky.js에서 판별합니다. */
+.sky-stage { position: relative; width: min(100%,580px); margin: auto; touch-action: pan-y pinch-zoom; }
+.sky-stage canvas { display: block; width: 100%; aspect-ratio: 600/280; }
+.sky-object { position: absolute; inset: 9% 31%; border-radius: 50%; }
+.orbit-controls { display: flex; align-items: center; margin: -4px auto 0; width: fit-content; position: relative; }
+.orbit-controls button, #sky-motion { width: 43px; height: 43px; border-radius: 50%; color: #e2dafa; }
+.orbit-controls button:hover { color: var(--yellow); background: #ffffff12; }
+#sky-motion { position: absolute; top: 12px; right: 12px; }
+#sky-pick { width: 164px; background: #0f102d80; border: 1px solid #b1a0ff55; border-radius: 36px; font-weight: 750; }
+
+/* 도감, 발견 기록, 추천 */
+.discovery, .sign-tools { display: flex; align-items: center; justify-content: space-between; }
+.discovery { color: var(--lavender); margin-top: 20px; font-weight: 650; }
+.discovery strong { color: var(--yellow); }
+.discovery + progress { display: block; width: 100%; margin-bottom: 16px; }
+.atlas { display: grid; gap: 12px; margin: 22px 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.atlas h3 { grid-column: 1/-1; font-size: 16px; color: #c4c9e2; text-align: left; padding-top: 8px; }
+.atlas button {
+  flex-direction: column; font-size: 14px; padding: 14px 3px; gap: 9px;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--accent) 12%, #171934), #191e3c 90%);
+}
+.atlas button:hover { border-color: var(--accent); transform: translateY(-3px); }
+.atlas .constellation { width: 80%; max-width: 96px; }
+.atlas small { color: var(--accent); font-size: 12px; letter-spacing: .04em; }
+.result .caption { color: #e2dafd; font-size: 14px; }
+.reshuffle { color: var(--accent); min-height: 44px; margin-top: 14px; border-radius: 25px; border: 1px solid currentColor; padding: 0 17px; font-weight: 700; }
+.reshuffle:hover { background: #ffffff09; }
+.sign-tools { gap: 6px; margin-top: 13px; font-size: 14px; color: #c5c6e3; }
+.sign-tools button { min-height: 42px; flex: 1; }
+.sign-tools button:hover { color: var(--yellow); }
+@media (max-width: 940px) {
+  .sky-buttons { gap: 14px; font-size: 14px; }
+  .sky-buttons .primary { padding-inline: 14px; }
+  .sky-copy p { font-size: 15px; }
+  .trailer { min-height: 44px; font-size: 14px; }
+  .trailer small { display: none; }
+}
+@media (max-width: 740px) {
+  .stardust { height: min(70vw,310px); }
+  .observatory { grid-template-columns: 100%; text-align: center; margin-top: 16px; }
+  .sky-copy { padding: 26px 12px 0; }
+  .sky-label, .sky-buttons { justify-content: center; }
+  .sky-copy h2 { margin: 6px 0; }
+  .sky-buttons { margin-top: 15px; }
+  .sky-stage { max-width: 420px; margin: 8px auto; }
+  #sky-motion { top: 7px; right: 6px; }
+  .start-row { gap: 10px; }
+  .start { padding: 0 17px; gap: 8px; font-size: 16px; }
+  .trailer { gap: 5px; padding: 0 10px; }
+}
+@media (max-width: 465px) {
+  .atlas { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .result #panel-title { font-size: 25px; }
+  .reshuffle { font-size: 14px; }
+}
+@media (max-width: 350px) {
+  .start { padding-inline: 13px; }
+  .sky-buttons { gap: 9px; font-size: 13px; }
+  .sky-buttons .primary { padding-inline: 11px; }
+  .sign-tools { font-size: 12px; }
+}
+
+/* 스크롤, 선택, 저장 반응. 시스템의 동작 줄이기 설정은 main.css에서 우선 적용합니다. */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes meteor {
+  0% { opacity: 0; transform: translate(140px,-68px) rotate(-26deg); }
+  20% { opacity: 1; }
+  75%,100% { opacity: 0; transform: translate(-200px,98px) rotate(-26deg); }
+}
+@keyframes twinkle { 0%,100% { opacity: .2; transform: scale(.55); } 50% { opacity: 1; transform: scale(1.5); } }
+@keyframes scatter { to { opacity: 0; transform: translate(var(--dx),var(--dy)) scale(.4) rotate(90deg); } }
+@keyframes rise { from { opacity: .1; transform: translateY(15px); } }
+@keyframes pop { 0% { transform: scale(.6) rotate(-18deg); } 60% { transform: scale(1.15) rotate(6deg); } }
+@keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes tilt { 35% { transform: perspective(350px) rotateY(-27deg) rotateZ(-10deg); } 70% { transform: perspective(350px) rotateY(15deg) rotateZ(5deg); } }
+@keyframes float { 50% { transform: translateY(-6px) rotate(7deg); } }
+.intro > * { animation: rise .58s ease-out backwards; }
+.intro h1 { animation-delay: .07s; }
+.intro p { animation-delay: .14s; }
+.start-row { animation-delay: .21s; }
+.brand:hover img, .quiz img, .activity:hover .art, .center .art { animation: tilt .66s ease-in-out; }
+.eyebrow svg { animation: float 2s ease-in-out 2; }
+.arrive { animation: rise .46s ease-out backwards; }
+.grid .shop:nth-child(4n+2), .activities .activity:nth-child(2) { animation-delay: .05s; }
+.grid .shop:nth-child(4n+3), .activities .activity:nth-child(3) { animation-delay: .10s; }
+.grid .shop:nth-child(4n) { animation-delay: .15s; }
+.result .constellation polyline, .atlas button:hover polyline { stroke-dasharray: 1; animation: trace .78s ease-out; }
+.result .constellation g { transform-origin: center; animation: pop .48s ease-out; }
+[aria-pressed="true"] .heart, .luck-ticket, .duel .art { animation: pop .36s ease-out; }
+button:hover .dice { animation: spin .52s ease-out; }
+.choice:active, .activity:active, .primary:active { transform: scale(.96); }
+.quiz .choices, .profile-result, .result .list, .matches { animation: rise .26s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .stardust i { opacity: .45; }
+  .atlas button:hover, button:hover, .choice:active, .activity:active, .primary:active { transform: none; }
+}
