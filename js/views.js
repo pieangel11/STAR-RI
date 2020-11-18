@@ -94,6 +94,17 @@ function constellation(sign) {
   </svg>`;
 }
 
+// GIF는 소개 창을 여는 시점에 DOM에 삽입합니다. 첫 화면에서는 이 파일을 내려받지 않습니다.
+function trailerView() {
+  return `<div class="short">
+    <h2 id="panel-title">별빛신사리 <em>12초 소개</em></h2>
+    <div class="screen">
+      <img src="assets/sinsari.gif" alt="오늘 신림에서 뭐 먹지? 12문제를 풀고 별빛내린천 주변 맛집 세 곳을 찾아보세요." width="540" height="960">
+    </div>
+    <a class="minor" href="assets/sinsari.gif" download="별빛신사리.gif">SNS용 GIF 저장 · 9:16</a>
+  </div>`;
+}
+
 // 별 아래의 각 칸은 읽은 이야기 번호를 나타냅니다. 개수만 채우면 어느 편을 읽었는지 구분할 수 없습니다.
 function atlasView(last, discoveries = new Set()) {
   const total = signs.reduce((sum, sign) => sum + sign.stories.length, 0);

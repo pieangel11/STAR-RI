@@ -112,6 +112,7 @@ function drawPanel(keepPosition = false) {
   const views = {
     saved: () => savedView(saved),
     atlas: () => atlasView(last, discoveries),
+    trailer: trailerView,
     about: aboutView,
     detail: () => detailView(shopById.get(screen.id), saved,
       screens.at(-2)?.type === 'article' ? null : newsItems.find(item => item.start && item.id === screen.id)),
@@ -287,6 +288,7 @@ const actions = {
   copy: id => copyText(addressOf(shopById.get(id)), '주소를 복사했어요.'),
   saved: () => openPanel({ type: 'saved' }, true),
   about: () => openPanel({ type: 'about' }, true),
+  trailer: () => openPanel({ type: 'trailer' }, true),
   atlas: () => openPanel({ type: 'atlas' }, true),
   sign: id => openSign(Number(id)),
   randomSign: () => {
