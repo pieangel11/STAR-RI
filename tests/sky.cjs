@@ -19,6 +19,7 @@ function element(key) {
 }
 
 let stars = 0;
+// 실제 시간을 기다리지 않고 테스트가 예약된 콜백을 원하는 시각에 실행합니다.
 let active = null;
 let observe;
 const gradient = { addColorStop() {} };
