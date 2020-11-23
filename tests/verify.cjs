@@ -3,24 +3,16 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const { root, read, runtime } = require('./runtime.cjs');
 
-const root = path.join(__dirname, '..');
-const read = name => fs.readFileSync(path.join(root, name), 'utf8');
-const files = [...read('index.html').matchAll(/<script defer src="([^"]+)"/g)].map(match => match[1]);
-const context = vm.createContext({});
-for (const file of files) {
-  const script = new vm.Script(read(file), { filename: file });
-  if (file !== 'js/app.js') script.runInContext(context);
-}
-
-const api = vm.runInContext(`({
+const evaluate = runtime();
+const api = evaluate(`({
   shops, shopById, categories, signs, signResult, getResult,
-  tasteQuestions, balanceQuestions, createQuiz, seoulDay, drawFortune, validFortune,
+  tasteQuestions, balanceQuestions, roundCount, createQuiz, seoulDay, drawFortune, validFortune,
   personalities, fortunes, drawIndex, dailyNews, personalityResultView, balanceResultView, articleView,
-  shopCard, detailView, resultView, savedView, quizView, atlasView, mapOf, photoOf,
+  shopCard, detailView, resultView, savedView, quizView, atlasView, mapOf, photoOf, sourceOf,
   findPlaces, placePage, paginationView, choosePlace, challengeCode, readChallenge, compareAnswers
-})`, context);
+})`);
 const { shops, shopById, categories, signs, getResult } = api;
 assert.equal(shops.length, shopById.size);
 const sources = read('docs/sources.md');
@@ -30,7 +22,8 @@ assert.equal(new Set(shops.map(shop => shop.photo)).size, shops.length);
 const saved = new Set();
 for (const shop of shops) {
   assert.ok(categories.includes(shop.category) && shop.category !== '전체');
-  assert.ok(sources.includes('rid=' + shop.source));
+  const shopLink = `[${shop.name}](${api.sourceOf(shop)})`;
+  assert.ok(sources.includes(`| ${shopLink} | ${shop.menu} |`), shop.name);
   assert.match(shop.address, /\d/);
   assert.ok(Number.isInteger(shop.tile) && shop.tile >= 0 && shop.tile < 60);
   if (shop.localPhoto) assert.ok(fs.existsSync(path.join(root, shop.localPhoto)));
@@ -57,6 +50,7 @@ const traits = new Set(signs.map(sign => sign.trait));
 assert.equal(traits.size, 6);
 for (const trait of traits) assert.equal(signs.filter(sign => sign.trait === trait).length, 3);
 const stories = signs.flatMap(sign => sign.stories);
+const atlasTable = read('docs/atlas-results.md');
 for (const key of ['title', 'quote', 'story']) assert.equal(new Set(stories.map(s => s[key])).size, 54);
 assert.equal(new Set(stories.map(s => [...s.picks].sort().join(' '))).size, 54);
 for (const sign of signs) {
@@ -65,6 +59,11 @@ for (const sign of signs) {
   assert.equal(new Set(sign.stories.flatMap(story => story.picks)).size, 9);
   sign.stories.forEach((story, variant) => {
     const card = api.signResult(sign.index, variant);
+    const names = story.picks.map(id => shopById.get(id).name);
+    const hash = `#sign-${sign.index}-${variant + 1}`;
+    // 같은 행의 제목 링크와 추천 가게 세 곳이 실제 결과와 일치해야 합니다.
+    const storyLink = `[${story.title}](https://pieangel11.github.io/STAR-RI/${hash})`;
+    assert.ok(atlasTable.includes(`| ${storyLink} | ${names.join(' | ')} |`), hash);
     const html = api.resultView(card, saved, 'result');
     assert.ok(html.includes(story.story) && html.includes(story.title));
     verifyPicks(story.picks, html);
@@ -100,7 +99,9 @@ for (const [, options] of tasteQuestions) {
 for (const [, ...options] of balanceQuestions) {
   assert.equal(options.length, 2);
   for (const [, ids] of options) {
-    for (const id of ids.split(' ')) {
+    const votes = ids.split(' ');
+    assert.equal(new Set(votes).size, votes.length, '한 보기 안에서 동일 매장 중복 투표 ' + ids);
+    for (const id of votes) {
       assert.ok(shopById.has(id));
       recommended.add(id);
     }
@@ -108,15 +109,25 @@ for (const [, ...options] of balanceQuestions) {
 }
 
 assert.equal(recommended.size, shops.length);
-// 어떤 7문항에서도 3곳 이상이 추천되는지 확인합니다.
+// 추천 후보가 3곳 미만이면 모든 표를 특정 두 가게 안에 가두는 답변 조합이 존재합니다.
+// 두 가게 중 한 곳에만 투표하는 경우도 포함되므로 순서 없는 서로 다른 쌍만 검사합니다.
 const optionsByQuestion = balanceQuestions.map(row => row.slice(1).map(option => option[1].split(' ')));
-for (const a of shops) {
-  for (const b of shops) {
+let checkedPairs = 0;
+let maxQuestions = 0;
+for (let i = 0; i < shops.length; i++) {
+  for (let j = i + 1; j < shops.length; j++) {
+    const a = shops[i].id;
+    const b = shops[j].id;
+    // 양쪽 보기 모두 조건을 만족해도 같은 문항을 두 번 출제할 수는 없습니다.
     const possible = optionsByQuestion.filter(options =>
-      options.some(ids => ids.every(id => id === a.id || id === b.id)));
-    assert.ok(possible.length < 7, a.id + ' ' + b.id);
+      options.some(ids => ids.every(id => id === a || id === b)));
+    assert.ok(possible.length < api.roundCount.balance,
+      `${a}, ${b} 두 곳만 추천 가능한 문항이 ${possible.length}개입니다.`);
+    checkedPairs++;
+    maxQuestions = Math.max(maxQuestions, possible.length);
   }
 }
+console.log(`통과 · 매장 ${checkedPairs}쌍, 두 곳 안에서만 투표 가능한 문항 최대 ${maxQuestions}개`);
 
 const allPages = [];
 const pageCount = api.placePage(shops, 1).pages;
@@ -148,6 +159,14 @@ function random() {
 }
 const seen = new Set();
 for (const mode of ['taste', 'balance']) {
+  // 첫 회에 문항 자체는 출제 수만큼, 각 보기 묶음은 보기 수 - 1만큼 난수를 씁니다.
+  let calls = 0;
+  const sample = createQuiz(mode, [], () => { calls++; return 0.25; });
+  const choiceCalls = sample.rounds.reduce((sum, row) => sum + row.choices.length - 1, 0);
+  assert.equal(calls - choiceCalls, sample.rounds.length);
+  const pool = mode === 'taste' ? tasteQuestions : balanceQuestions;
+  for (const round of sample.rounds) assert.equal(round.title, pool[round.question][0]);
+  console.log(`${mode} · 문항 추첨 ${calls - choiceCalls}회, 보기 섞기 ${choiceCalls}회`);
   let previous;
   for (let trial = 0; trial < 100; trial++) {
     const quiz = createQuiz(mode, previous, random);
@@ -173,10 +192,17 @@ for (const mode of ['taste', 'balance']) {
         assert.ok(api.compareAnswers(clone).every(row => !row.same));
       }
       assert.equal(new Set(ranked.map(row => row.id)).size, 3);
-      ranked.forEach(({ id, reasons }, i) => {
-        const expected = quiz.rounds.filter(({ choices }, j) => choices[quiz.answers[j]].votes.includes(id));
-        assert.equal(reasons.length, expected.length);
-        if (i) assert.ok(reasons.length <= ranked[i - 1].reasons.length);
+      const chosen = quiz.rounds.map(({ choices }, i) => choices[quiz.answers[i]]);
+      ranked.forEach(({ id, reasons, last }, i) => {
+        // 답안에서 직접 근거를 재구성해 순위와 결과 화면의 설명이 일치하는지 확인합니다.
+        const expected = chosen.filter(choice => choice.votes.includes(id));
+        assert.deepEqual(reasons, expected.map(choice => choice.label));
+        assert.equal(last, chosen.lastIndexOf(expected.at(-1)));
+        if (i) {
+          const previous = ranked[i - 1];
+          assert.ok(previous.reasons.length > reasons.length ||
+            (previous.reasons.length === reasons.length && previous.last >= last));
+        }
       });
       if (bits === 0) verifyPicks(ranked.map(row => row.id), api.balanceResultView(ranked, saved));
     }

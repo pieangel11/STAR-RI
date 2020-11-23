@@ -1,15 +1,12 @@
 // 모의 문서와 저장소에서 브라우저 이벤트 처리 함수를 검사합니다.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const { runtime } = require('./runtime.cjs');
 
-const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
-const sources = [...read('index.html').matchAll(/<script defer src="([^"]+)"/g)].map(match => match[1]);
 const records = new Map();
 let shared;
 const downloads = [];
 
+// 호출마다 새 화면을 만들고, 저장소를 공유해 새로고침과 공유 링크 재진입을 재현합니다.
 function boot(hash = '', blockStorage = false) {
   const nodes = new Map();
   function node() {
@@ -35,7 +32,7 @@ function boot(hash = '', blockStorage = false) {
     const ctx = new Proxy({}, { get: () => () => ctx });
     return { getContext: () => ctx, toDataURL: () => 'data:image/png' };
   };
-  const context = vm.createContext({
+  const evaluate = runtime({
     document, window: node(), setTimeout() {}, clearTimeout() {}, setInterval() {},
     location: { hash, protocol: 'https:', href: 'https://example.org/' + hash },
     history: { replaceState() {} },
@@ -48,8 +45,7 @@ function boot(hash = '', blockStorage = false) {
       }
     }
   });
-  for (const source of sources) vm.runInContext(read(source), context, { filename: source });
-  return vm.runInContext('({ actions, current, content, todayTicket, saved, newsItems, shopById, document, query })', context);
+  return evaluate('({ actions, current, content, todayTicket, saved, newsItems, shopById, document, query })');
 }
 
 const { actions, current, content, todayTicket, newsItems, shopById, document, query } = boot();
